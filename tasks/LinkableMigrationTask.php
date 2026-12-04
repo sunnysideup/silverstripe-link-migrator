@@ -3,37 +3,35 @@
 namespace Dynamic\Link\Task;
 
 use gorriecoe\Link\Models\Link;
-use SilverStripe\Control\Director;
 use SilverStripe\Dev\BuildTask;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
 use SilverStripe\Subsites\Model\Subsite;
 
 class LinkableMigrationTask extends BuildTask
 {
-    /**
-     * @var string
-     */
-    protected $title = 'Linkable to SilverStripe Link Migration';
+    private PolyOutput $output;
 
     /**
      * @var string
      */
-    protected $description = 'Migrate Linkable Link records to SilverStripe Link';
+    protected string $title = 'Linkable to SilverStripe Link Migration';
 
     /**
      * @var string
      */
-    private static $segment = 'LinkableMigrationTask';
+    protected static string $description = 'Migrate Linkable Link records to SilverStripe Link';
 
     /**
-     * @var bool
+     * @var string
      */
-    protected $enabled = true;
+    private static $commandName = 'LinkableMigrationTask';
 
-    /**
-     * @param $request
-     */
-    public function run($request)
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
+        $this->output = $output;
+
         if (class_exists(Subsite::class)) {
             // disable the subsite filter because it returns null otherwise
             $initialSubsiteFilter = Subsite::$disable_subsite_filter;
@@ -46,6 +44,8 @@ class LinkableMigrationTask extends BuildTask
             // reset the subsite filter to what it was
             Subsite::$disable_subsite_filter = $initialSubsiteFilter;
         }
+
+        return Command::SUCCESS;
     }
 
     /**
@@ -58,21 +58,17 @@ class LinkableMigrationTask extends BuildTask
         foreach ($links as $link) {
             $object = $link->newClassInstance(Link::class);
             $object->write();
-            static::write_message("{$object->Title} updated.");
+            $this->write_message("{$object->Title} updated.");
             $ct++;
         }
-        static::write_message("{$ct} records updated.");
+        $this->write_message("{$ct} records updated.");
     }
 
     /**
-     * @param $message
+     * @param string $message
      */
-    protected static function write_message($message)
+    protected function write_message($message)
     {
-        if (Director::is_cli()) {
-            echo "{$message}\n";
-        } else {
-            echo "{$message}<br><br>";
-        }
+        $this->output->writeln($message);
     }
 }
